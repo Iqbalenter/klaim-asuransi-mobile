@@ -34,7 +34,10 @@ fun RegisterScreen(
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("nasabah") }
+
+    // Flag: hanya navigasi ke dashboard jika register EKSPLISIT berhasil,
+    // bukan karena ada Firebase session lama yang masih aktif.
+    var hasRegistered by remember { mutableStateOf(false) }
 
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -45,10 +48,15 @@ fun RegisterScreen(
         viewModel.clearError()
     }
 
-    // Navigasi ke dashboard saat currentUser berhasil diisi
+    // Navigasi ke dashboard HANYA saat register sudah diklik dan currentUser berhasil diisi.
+    // Tanpa flag hasRegistered, LaunchedEffect ini akan terpicu otomatis saat layar dibuka
+    // jika user masih punya Firebase session aktif — menyebabkan navigasi tak terduga
+    // dan tampilan design lama (dark background) muncul sebelum proses register selesai.
     LaunchedEffect(currentUser) {
-        currentUser?.let { user ->
-            onRegisterSuccess(user.role)
+        if (hasRegistered) {
+            currentUser?.let { user ->
+                onRegisterSuccess(user.role)
+            }
         }
     }
 
@@ -200,57 +208,21 @@ fun RegisterScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    Text(
-                        text = "Pilih Role",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        FilterChip(
-                            selected = role == "nasabah",
-                            onClick = { role = "nasabah" },
-                            label = { Text("Nasabah") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = PrimaryBlue,
-                                selectedLabelColor = Color.White,
-                                containerColor = SurfaceBright,
-                                labelColor = TextDark
-                            )
-                        )
-
-                        FilterChip(
-                            selected = role == "petugas",
-                            onClick = { role = "petugas" },
-                            label = { Text("Petugas Klaim") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AccentOrange,
-                                selectedLabelColor = Color.White,
-                                containerColor = SurfaceBright,
-                                labelColor = TextDark
-                            )
-                        )
-                    }
-
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Button(
                         onClick = {
                             if (!isLoading) {
+                                // Set flag sebelum register agar LaunchedEffect(currentUser)
+                                // tahu bahwa navigasi ke dashboard boleh dilakukan
+                                hasRegistered = true
                                 viewModel.register(
                                     fullName,
                                     email,
                                     phone,
                                     password,
                                     confirmPassword,
-                                    role
+                                    "nasabah"
                                 )
                             }
                         },

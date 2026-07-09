@@ -1,20 +1,29 @@
 package com.example.ui.petugas
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.components.DocumentPreviewCard
+import com.example.ui.components.FullscreenImageDialog
 import com.example.ui.components.ModernInfoPill
 import com.example.ui.components.ModernKeyValueRow
 import com.example.ui.components.ModernOutlinedTextField
@@ -24,6 +33,7 @@ import com.example.ui.components.ModernTopAppBar
 import com.example.ui.components.StatusChip
 import com.example.ui.components.TimelineItem
 import com.example.ui.theme.*
+import com.example.utils.Base64FileHelper
 import com.example.viewmodel.ClaimDetailViewModel
 import com.example.viewmodel.ClaimVerificationViewModel
 import java.text.NumberFormat
@@ -46,7 +56,11 @@ fun ClaimDetailPetugasScreen(
 
     var showDocDialog by remember { mutableStateOf(false) }
     var selectedDocId by remember { mutableStateOf("") }
+    var selectedDocMimeType by remember { mutableStateOf("") }
+    var selectedDocBase64 by remember { mutableStateOf("") }
+    var selectedDocFileName by remember { mutableStateOf("") }
     var docNote by remember { mutableStateOf("") }
+    var showFullscreenImage by remember { mutableStateOf(false) }
 
     var showStatusDialog by remember { mutableStateOf(false) }
     var newStatus by remember { mutableStateOf("") }
@@ -155,6 +169,9 @@ fun ClaimDetailPetugasScreen(
                                 base64Data = doc.base64Data,
                                 onClick = {
                                     selectedDocId = doc.documentId
+                                    selectedDocMimeType = doc.fileMimeType
+                                    selectedDocBase64 = doc.base64Data
+                                    selectedDocFileName = doc.fileName
                                     docNote = doc.note ?: ""
                                     showDocDialog = true
                                 }
@@ -205,6 +222,7 @@ fun ClaimDetailPetugasScreen(
             }
 
             if (showDocDialog) {
+                val context = LocalContext.current
                 AlertDialog(
                     onDismissRequest = { showDocDialog = false },
                     shape = RoundedCornerShape(28.dp),
@@ -218,6 +236,116 @@ fun ClaimDetailPetugasScreen(
                     },
                     text = {
                         Column {
+                            // ---- Preview Dokumen di Dialog ----
+                            if (selectedDocMimeType.startsWith("image/")) {
+                                val bitmap = Base64FileHelper.decodeBase64ToBitmap(selectedDocBase64)
+                                if (bitmap != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(180.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                    ) {
+                                        Image(
+                                            bitmap = bitmap.asImageBitmap(),
+                                            contentDescription = "Preview Dokumen",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        // Tombol lihat fullscreen
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(8.dp)
+                                        ) {
+                                            FilledTonalButton(
+                                                onClick = { showFullscreenImage = true },
+                                                shape = RoundedCornerShape(12.dp),
+                                                colors = ButtonDefaults.filledTonalButtonColors(
+                                                    containerColor = Color.Black.copy(alpha = 0.55f),
+                                                    contentColor = Color.White
+                                                ),
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                            ) {
+                                                Text(
+                                                    "Perbesar",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "Gagal memuat gambar",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = StatusDitolakText
+                                    )
+                                }
+                            } else {
+                                // PDF preview di dialog
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = SurfaceBright,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, BorderSoft)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Description,
+                                            contentDescription = "PDF",
+                                            tint = StatusDitolakText
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Dokumen PDF",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = TextDark
+                                            )
+                                            Text(
+                                                text = selectedDocFileName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = TextLight
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        FilledTonalButton(
+                                            onClick = {
+                                                Base64FileHelper.openPdfFromBase64(
+                                                    context = context,
+                                                    base64Data = selectedDocBase64,
+                                                    fileName = selectedDocFileName
+                                                )
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.filledTonalButtonColors(
+                                                containerColor = PrimaryBlue.copy(alpha = 0.12f),
+                                                contentColor = PrimaryBlue
+                                            ),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.OpenInNew,
+                                                contentDescription = "Buka PDF",
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                "Buka",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = "Beri catatan dokumen bila diperlukan.",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -259,6 +387,17 @@ fun ClaimDetailPetugasScreen(
                         }
                     }
                 )
+            }
+
+            // Dialog fullscreen gambar untuk petugas
+            if (showFullscreenImage && selectedDocMimeType.startsWith("image/")) {
+                val bitmap = Base64FileHelper.decodeBase64ToBitmap(selectedDocBase64)
+                if (bitmap != null) {
+                    FullscreenImageDialog(
+                        bitmap = bitmap,
+                        onDismiss = { showFullscreenImage = false }
+                    )
+                }
             }
 
             if (showStatusDialog) {

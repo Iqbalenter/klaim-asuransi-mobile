@@ -7,8 +7,8 @@ import android.net.Uri
 import java.io.ByteArrayOutputStream
 
 object ImageCompressionHelper {
-    private const val MAX_DIMENSION = 1024
-    private const val TARGET_MAX_BYTES = 500 * 1024 // 500 KB
+    private const val MAX_DIMENSION = 800
+    private const val TARGET_MAX_BYTES = 300 * 1024 // 300 KB → setelah Base64 ≈ 400 KB, aman untuk Firestore
 
     fun compressImageBeforeBase64(context: Context, uri: Uri): ByteArray? {
         try {

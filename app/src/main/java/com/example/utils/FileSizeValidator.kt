@@ -5,8 +5,8 @@ import android.net.Uri
 import android.provider.OpenableColumns
 
 object FileSizeValidator {
-    private const val MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
-    private const val MAX_PDF_SIZE_BYTES = 1024 * 1024 // 1 MB (PDF max for base64)
+    private const val MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB (sebelum kompresi)
+    private const val MAX_PDF_SIZE_BYTES = 600 * 1024 // 600 KB → setelah Base64 ≈ 800 KB, aman untuk Firestore
 
     fun validateImageSize(context: Context, uri: Uri): Boolean {
         return getFileSizeBytes(context, uri) <= MAX_IMAGE_SIZE_BYTES
