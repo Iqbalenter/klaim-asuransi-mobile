@@ -1,0 +1,6 @@
+{
+  "name": "Klaim Asuransi Mobile",
+  "description": "Perancangan Sistem Informasi Pengelolaan Klaim Asuransi Berbasis Mobile",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
